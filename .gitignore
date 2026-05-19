@@ -1,0 +1,33 @@
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+$RECYCLE.BIN/
+
+# Editor / IDE folders
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.cursor/
+.windsurf/
+
+# Build / temp
+*.log
+*.tmp
+*.bak
+.cache/
+
+# Python (in case someone forks for a tool wrapper)
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Node (likewise)
+node_modules/
+package-lock.json
+yarn.lock

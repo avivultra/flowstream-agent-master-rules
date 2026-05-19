@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowStream Agent Master Rules — Guide</title>
+<style>
+  :root {
+    --bg:           #0a0c12;
+    --surface-1:    #11141b;
+    --surface-2:    #151923;
+    --surface-3:    #1b2030;
+    --text:         #cfd6e4;
+    --text-dim:     #8a93a6;
+    --accent:       #56d3e0;
+    --accent-soft:  rgba(86, 211, 224, 0.12);
+    --accent-line:  rgba(86, 211, 224, 0.35);
+    --ok:           #6ad27a;
+    --ok-soft:      rgba(106, 210, 122, 0.12);
+    --ok-line:      rgba(106, 210, 122, 0.35);
+    --warning:      #e8c66c;
+    --warning-soft: rgba(232, 198, 108, 0.10);
+    --warning-line: rgba(232, 198, 108, 0.32);
+    --danger:       #e87d7d;
+    --danger-soft:  rgba(232, 125, 125, 0.10);
+    --font-ui:      "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+    --font-mono:    "Consolas", "Cascadia Code", "JetBrains Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ─── Language toggling ──────────────────────────────────────────── */
+  body[data-lang="en"] [lang="he"] { display: none; }
+  body[data-lang="he"] [lang="en"] { display: none; }
+
+  body[data-lang="he"] { direction: rtl; }
+  body[data-lang="he"] .container { text-align: right; }
+  body[data-lang="he"] .accent-bar { border-left: none; border-right: 3px solid var(--accent); padding-right: 14px; padding-left: 0; }
+  body[data-lang="he"] .ok-box     { border-left: none; border-right: 3px solid var(--ok-line); padding-right: 14px; padding-left: 0; }
+  body[data-lang="he"] .warn-box   { border-left: none; border-right: 3px solid var(--warning-line); padding-right: 14px; padding-left: 0; }
+  body[data-lang="he"] .badge-row  { justify-content: flex-end; }
+  body[data-lang="he"] code, body[data-lang="he"] pre { direction: ltr; text-align: left; unicode-bidi: embed; }
+  body[data-lang="he"] table { direction: rtl; }
+
+  /* ─── Header ─────────────────────────────────────────────────────── */
+  .header {
+    background: linear-gradient(180deg, var(--surface-1) 0%, var(--bg) 100%);
+    border-bottom: 1px solid rgba(160, 200, 255, 0.08);
+    padding: 40px 30px 30px 30px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: "";
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, var(--accent-soft) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 2;
+  }
+  .header h1 {
+    margin: 0 0 8px 0;
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  .header h1 .glyph { color: var(--accent); }
+  .header .subtitle {
+    margin: 0;
+    font-size: 16px;
+    color: var(--text-dim);
+  }
+  .header .meta {
+    margin-top: 14px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    color: var(--text-dim);
+    letter-spacing: 0.04em;
+  }
+
+  /* ─── Language switch ────────────────────────────────────────────── */
+  .lang-switch {
+    position: absolute;
+    top: 18px;
+    right: 24px;
+    display: flex;
+    gap: 4px;
+    background: var(--surface-2);
+    border: 1px solid rgba(160, 200, 255, 0.10);
+    border-radius: 999px;
+    padding: 3px;
+    z-index: 10;
+  }
+  body[data-lang="he"] .lang-switch { right: auto; left: 24px; }
+  .lang-switch button {
+    background: transparent;
+    color: var(--text-dim);
+    border: none;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .lang-switch button:hover { color: var(--text); }
+  .lang-switch button.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* ─── Container & layout ─────────────────────────────────────────── */
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 30px 30px 80px 30px;
+  }
+
+  .section {
+    margin: 36px 0;
+    padding: 24px 28px;
+    background: var(--surface-1);
+    border: 1px solid rgba(160, 200, 255, 0.06);
+    border-radius: 12px;
+  }
+  .section h2 {
+    margin: 0 0 16px 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: -0.01em;
+    border-bottom: 1px solid rgba(86, 211, 224, 0.15);
+    padding-bottom: 10px;
+  }
+  .section h3 {
+    margin: 20px 0 10px 0;
+    font-size: 15px;
+    color: var(--text);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .section p { margin: 10px 0; }
+  .section ul, .section ol { padding-inline-start: 22px; }
+  .section li { margin: 6px 0; }
+  .section li strong { color: var(--accent); }
+
+  /* ─── Accent boxes ───────────────────────────────────────────────── */
+  .accent-bar {
+    border-left: 3px solid var(--accent);
+    padding-left: 14px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    margin: 14px 0;
+    background: var(--accent-soft);
+    border-radius: 0 6px 6px 0;
+  }
+  .ok-box {
+    border-left: 3px solid var(--ok-line);
+    background: var(--ok-soft);
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    margin: 10px 0;
+    color: var(--ok);
+  }
+  .warn-box {
+    border-left: 3px solid var(--warning-line);
+    background: var(--warning-soft);
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    margin: 10px 0;
+    color: var(--warning);
+  }
+
+  /* ─── Pillars grid ───────────────────────────────────────────────── */
+  .pillars {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .pillar {
+    background: var(--surface-2);
+    border: 1px solid rgba(160, 200, 255, 0.08);
+    border-radius: 10px;
+    padding: 16px 18px;
+    transition: transform 140ms ease, border-color 140ms ease;
+  }
+  .pillar:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-line);
+  }
+  .pillar .pillar-icon {
+    font-size: 22px;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .pillar h4 {
+    margin: 0 0 6px 0;
+    font-size: 14px;
+    color: var(--text);
+    font-weight: 600;
+  }
+  .pillar p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  /* ─── Benefits stats ─────────────────────────────────────────────── */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .stat {
+    background: var(--surface-2);
+    border: 1px solid rgba(106, 210, 122, 0.20);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat .stat-value {
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--ok);
+    font-family: var(--font-mono);
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+  .stat .stat-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* ─── Lifecycle steps ────────────────────────────────────────────── */
+  .lifecycle {
+    counter-reset: lc;
+    list-style: none;
+    padding: 0;
+    margin: 16px 0;
+  }
+  .lifecycle li {
+    counter-increment: lc;
+    position: relative;
+    padding-inline-start: 44px;
+    padding-block: 8px;
+    border-inline-start: 1px dashed rgba(86, 211, 224, 0.25);
+    margin-inline-start: 16px;
+  }
+  .lifecycle li::before {
+    content: counter(lc);
+    position: absolute;
+    inset-inline-start: -16px;
+    top: 6px;
+    width: 32px;
+    height: 32px;
+    background: var(--surface-2);
+    border: 1px solid var(--accent-line);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  body[data-lang="he"] .lifecycle li::before {
+    inset-inline-start: auto;
+    inset-inline-end: -16px;
+  }
+
+  /* ─── Tables ─────────────────────────────────────────────────────── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 14px;
+  }
+  th, td {
+    text-align: start;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(160, 200, 255, 0.08);
+  }
+  th {
+    background: var(--surface-3);
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+  /* ─── Code & mono ────────────────────────────────────────────────── */
+  code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    background: rgba(0, 0, 0, 0.35);
+    color: var(--accent);
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(86, 211, 224, 0.15);
+  }
+  pre {
+    background: rgba(0, 0, 0, 0.40);
+    border: 1px solid rgba(160, 200, 255, 0.10);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text);
+    margin: 12px 0;
+  }
+  pre code {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--text);
+  }
+
+  /* ─── Badges ─────────────────────────────────────────────────────── */
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 12px 0;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    color: var(--accent);
+  }
+  .badge-ok      { background: var(--ok-soft);      border-color: var(--ok-line);      color: var(--ok); }
+  .badge-warning { background: var(--warning-soft); border-color: var(--warning-line); color: var(--warning); }
+
+  /* ─── Footer ─────────────────────────────────────────────────────── */
+  .footer {
+    text-align: center;
+    padding: 30px 20px;
+    border-top: 1px solid rgba(160, 200, 255, 0.08);
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+  }
+  .footer .heart { color: var(--accent); }
+</style>
+</head>
+<body data-lang="en">
+
+<header class="header">
+  <div class="lang-switch" role="tablist" aria-label="Language switch">
+    <button id="btn-en" class="active" onclick="setLang('en')" type="button">EN</button>
+    <button id="btn-he" onclick="setLang('he')" type="button">עב</button>
+  </div>
+  <div class="header-inner">
+    <span lang="en">
+      <h1><span class="glyph">⬢</span> FlowStream Agent Master Rules</h1>
+      <p class="subtitle">A methodology for Director-supervised AI coding — distilled from real production sprints.</p>
+      <p class="meta">VERSION 1.0 · MAY 2026 · ORIGIN: FlowStream-V2 Sprint 41I → 42B → G0 (live)</p>
+    </span>
+    <span lang="he">
+      <h1><span class="glyph">⬢</span> חוקת על לסוכני AI — FlowStream</h1>
+      <p class="subtitle">מתודולוגיה מוכחת לפיתוח מונחה-בינה-מלאכותית תחת פיקוח ארכיטקט — נוצקה מ-Sprints אמיתיים.</p>
+      <p class="meta">גרסה 1.0 · מאי 2026 · מקור: FlowStream-V2 Sprint 41I → 42B → G0 (ריצה חיה)</p>
+    </span>
+  </div>
+</header>
+
+<main class="container">
+
+<!-- ════════════════ SECTION 1: WHY THIS EXISTS ════════════════════ -->
+<section class="section">
+  <span lang="en">
+    <h2>1 · Why this skill exists</h2>
+    <p>Modern AI coding agents are <em>capable</em> but <em>statistical</em>. Without explicit boundaries they drift: they refactor what they were not asked to refactor, commit work without review, fix imaginary bugs while ignoring real ones, and quietly erode the trust between human architects and AI executors.</p>
+    <p>This skill encodes the operating discipline that prevented every one of those failure modes across more than a dozen real sprints of the FlowStream-V2 project — including the first successful live Codex CLI bridge test ever performed on the system.</p>
+    <div class="accent-bar">
+      <strong>The core insight:</strong> the value is not in the agent's autonomy. The value is in a tight loop — Director defines a Stage → Agent executes mechanically → Selfcheck proves nothing forbidden was touched → Agent stops and reports → Director approves the next Stage.
+    </div>
+  </span>
+  <span lang="he">
+    <h2>1 · למה זה קיים</h2>
+    <p>סוכני AI מודרניים יודעים לקודד, אבל הם <em>סטטיסטיים</em>. בלי גבולות מפורשים הם סוחפים: הם משנים קוד שלא ביקשו מהם לשנות, מבצעים commit בלי לעבור ביקורת, מתקנים באגים מדומיינים בזמן שהם מפספסים בעיות אמיתיות, ושוחקים בשקט את האמון בין ארכיטקט אנושי לבין מבצע AI.</p>
+    <p>הסקיל הזה מקודד את הדיסציפלינה התפעולית שמנעה כל אחד מהכשלים האלה לאורך יותר מתריסר Sprints אמיתיים בפרויקט FlowStream-V2 — כולל הריצה החיה המוצלחת הראשונה של גשר Codex CLI שבוצעה אי פעם על המערכת.</p>
+    <div class="accent-bar">
+      <strong>התובנה המרכזית:</strong> הערך אינו באוטונומיה של הסוכן. הערך הוא בלולאה הדוקה — הארכיטקט מגדיר Stage → הסוכן מבצע מכנית → Selfcheck מוכיח שלא נגעו באף קובץ אסור → הסוכן עוצר ומדווח → הארכיטקט מאשר את ה-Stage הבא.
+    </div>
+  </span>
+</section>
+
+<!-- ════════════════ SECTION 2: WHAT THE SKILL PROVIDES ═══════════ -->
+<section class="section">
+  <span lang="en">
+    <h2>2 · What the skill provides — the four pillars</h2>
+    <div class="pillars">
+      <div class="pillar">
+        <div class="pillar-icon">⚖</div>
+        <h4>Separation of Powers</h4>
+        <p>The Director owns architecture, scope, and approvals. The Agent owns syntax and mechanics. No role overlap.</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">📜</div>
+        <h4>Canonical Approvals</h4>
+        <p>Every Stage opens with an explicit written authorization listing exactly which files may be edited, created, or forbidden. No approval, no Stage.</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">🔍</div>
+        <h4>Selfchecks</h4>
+        <p>Every change ships with a runnable verification script that proves the Hard Blocks held — files, contracts, and forbidden surfaces — before commit is even discussed.</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">🛑</div>
+        <h4>Stop Points</h4>
+        <p>After every Stage the agent halts completely. No "small follow-up." The next Stage requires its own canonical approval.</p>
+      </div>
+    </div>
+  </span>
+  <span lang="he">
+    <h2>2 · מה הסקיל מספק — ארבעת העמודים</h2>
+    <div class="pillars">
+      <div class="pillar">
+        <div class="pillar-icon">⚖</div>
+        <h4>הפרדת רשויות</h4>
+        <p>הארכיטקט אחראי על הארכיטקטורה, ה-scope והאישורים. הסוכן אחראי על תחביר ומכניקה. אין חפיפת תפקידים.</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">📜</div>
+        <h4>אישורים קנוניים</h4>
+        <p>כל Stage נפתח באישור כתוב מפורש שמפרט בדיוק אילו קבצים מותר לערוך, ליצור או אסורים. בלי אישור — אין Stage.</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">🔍</div>
+        <h4>בדיקות עצמיות</h4>
+        <p>כל שינוי משולח עם סקריפט אימות רץ שמוכיח שה-Hard Blocks נשמרו — קבצים, חוזים ומשטחים אסורים — לפני שבכלל מדברים על commit.</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">🛑</div>
+        <h4>נקודות עצירה</h4>
+        <p>אחרי כל Stage הסוכן עוצר לחלוטין. אין "טיפ-טיפ קטן בהמשך". ה-Stage הבא דורש אישור קנוני משלו.</p>
+      </div>
+    </div>
+  </span>
+</section>
+
+<!-- ════════════════ SECTION 3: HOW IT STREAMLINES ═══════════════ -->
+<section class="section">
+  <span lang="en">
+    <h2>3 · How it streamlines the system</h2>
+    <p>The methodology is restrictive on purpose, and the restriction is where the value compounds. Here is what it actually buys you in production:</p>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-value">~70%</div>
+        <div class="stat-label">Token Savings</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">0</div>
+        <div class="stat-label">Core File Drift</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">12+</div>
+        <div class="stat-label">Clean Stages</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">100%</div>
+        <div class="stat-label">Reviewable Commits</div>
+      </div>
+    </div>
+
+    <h3>3.1 — Massive token savings</h3>
+    <p>An agent that is told <em>"only edit these three files, do not re-read the rest of the codebase"</em> consumes a fraction of the context window of one that is told <em>"figure out what needs to change."</em> A typical FlowStream Stage uses 5–15× fewer tokens than an unscoped session for the same deliverable.</p>
+
+    <h3>3.2 — Prevention of useless refactoring</h3>
+    <p>The "Files forbidden to edit" list mechanically blocks the agent's instinct to <em>"clean things up along the way."</em> Drive-by refactors die at the scope boundary instead of compounding into hidden regressions weeks later.</p>
+
+    <h3>3.3 — Fail-Safe stability</h3>
+    <div class="warn-box">
+      When an unexpected defect appears mid-Stage (e.g. a Hebrew Windows locale corrupted Codex's stdout in our Phase 2 G0 retry), the agent <strong>stops and reports</strong>. It does not silently patch it under the rug. The Director decides whether to open a new Stage for the fix — or to defer.
+    </div>
+
+    <h3>3.4 — Zero drift on core untouchables</h3>
+    <p>Six core <code>.py</code> modules (policy, compliance, task_verification, handoff_core, collaboration, handoff) plus fourteen locked UI assets were declared off-limits at sprint zero. Across the full Sprint 41 + 42 cycle: <strong>not a single byte changed in any of them.</strong></p>
+
+    <h3>3.5 — Every commit is reviewable in one sitting</h3>
+    <p>Because each commit covers exactly one Stage and exactly one approval, the Director can review the diff, the selfcheck, and the report in 5 minutes — instead of un-tangling a 2000-line megacommit.</p>
+  </span>
+
+  <span lang="he">
+    <h2>3 · איך זה מייעל את המערכת</h2>
+    <p>המתודולוגיה מרסנת בכוונה, והריסון הוא בדיוק המקום שבו הערך מצטבר. הנה מה שזה קונה בפועל:</p>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-value">~70%</div>
+        <div class="stat-label">חיסכון בטוקנים</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">0</div>
+        <div class="stat-label">סחיפת קבצי ליבה</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">12+</div>
+        <div class="stat-label">Stages נקיים</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">100%</div>
+        <div class="stat-label">Commits ראויים לסקירה</div>
+      </div>
+    </div>
+
+    <h3>3.1 — חיסכון אדיר בטוקנים</h3>
+    <p>סוכן שאומרים לו <em>"ערוך רק את שלושת הקבצים האלה, אל תקרא מחדש את שאר ה-codebase"</em> צורך חלק זעיר מחלון ה-context בהשוואה לסוכן שאומרים לו <em>"תבין מה צריך לשנות".</em> Stage טיפוסי ב-FlowStream צורך פי 5 עד 15 פחות טוקנים מ-session ללא scope עבור אותו תוצר.</p>
+
+    <h3>3.2 — מניעת רפקטורינג מיותר</h3>
+    <p>הרשימה "קבצים אסורים לעריכה" חוסמת מכנית את היצר של הסוכן <em>"לסדר משהו אגב הדרך".</em> רפקטורים אקראיים מתים על הגבול של ה-scope, במקום להצטבר כ-regressions נסתרים אחרי שבועות.</p>
+
+    <h3>3.3 — יציבות Fail-Safe</h3>
+    <div class="warn-box">
+      כשמופיע באג לא צפוי באמצע Stage (לדוגמה, locale עברי של Windows השחית את stdout של Codex ב-Phase 2 G0 retry שלנו), הסוכן <strong>עוצר ומדווח</strong>. הוא לא מטליא בשקט מתחת לשטיח. הארכיטקט מחליט אם לפתוח Stage חדש לתיקון — או לדחות.
+    </div>
+
+    <h3>3.4 — Zero Drift לקבצי ליבה</h3>
+    <p>שישה מודולי <code>.py</code> ליבתיים (policy, compliance, task_verification, handoff_core, collaboration, handoff) ועוד ארבעה־עשר נכסי UI נעולים הוכרזו אסורים מ-sprint אפס. לאורך מחזור Sprint 41 + 42 המלא: <strong>אף בייט בודד לא השתנה באף אחד מהם.</strong></p>
+
+    <h3>3.5 — כל commit ניתן לסקירה בישיבה אחת</h3>
+    <p>מכיוון שכל commit מכסה בדיוק Stage אחד ובדיוק אישור אחד, הארכיטקט יכול לסקור את ה-diff, את ה-selfcheck ואת הדוח ב-5 דקות — במקום להתפתל סביב megacommit של 2,000 שורות.</p>
+  </span>
+</section>
+
+<!-- ════════════════ SECTION 4: THE LIFECYCLE LOOP ═══════════════ -->
+<section class="section">
+  <span lang="en">
+    <h2>4 · The Stage Lifecycle Loop</h2>
+    <p>Every Stage follows the exact same rhythm. Proven across 12+ stages with zero scope violations and zero rollbacks:</p>
+    <ol class="lifecycle">
+      <li>Director sends a Canonical Approval for Stage X with explicit file lists.</li>
+      <li>Agent reads the relevant files only — no edits yet.</li>
+      <li>Agent edits only the files in the allowed list.</li>
+      <li>Agent writes a selfcheck covering the new surface and an immutability sweep.</li>
+      <li>Agent runs the selfcheck. If it fails → fix and re-run (no scope creep).</li>
+      <li>Agent runs regression on prior stages' selfchecks. Documents any expected drift.</li>
+      <li>Agent writes a stop-point report: files touched, selfcheck results, forbidden-file confirmation, commit recommendation, proposed git commands.</li>
+      <li>Agent stops.</li>
+      <li>Director reviews. If approved → sends a Canonical Commit Approval.</li>
+      <li>Agent runs the exact commands the Director authorized. Reports the resulting commit hash. Stops.</li>
+      <li>Director opens the next Stage, closes the sprint, or pivots.</li>
+    </ol>
+  </span>
+  <span lang="he">
+    <h2>4 · לולאת מחזור ה-Stage</h2>
+    <p>כל Stage עוקב אחרי אותו קצב בדיוק. הוכח לאורך 12+ stages עם אפס הפרות scope ואפס rollback:</p>
+    <ol class="lifecycle">
+      <li>הארכיטקט שולח אישור קנוני ל-Stage X עם רשימות קבצים מפורשות.</li>
+      <li>הסוכן קורא רק את הקבצים הרלוונטיים — בלי עריכות עדיין.</li>
+      <li>הסוכן עורך רק את הקבצים שברשימה המותרת.</li>
+      <li>הסוכן כותב selfcheck שמכסה את המשטח החדש ועושה סריקת immutability.</li>
+      <li>הסוכן מריץ את ה-selfcheck. אם נכשל → מתקן ומריץ שוב (בלי scope creep).</li>
+      <li>הסוכן מריץ regression על selfchecks של stages קודמים. מתעד drift צפוי.</li>
+      <li>הסוכן כותב דוח stop-point: קבצים שנגעו, תוצאות selfcheck, אישור על קבצים אסורים, המלצה ל-commit, פקודות git מוצעות.</li>
+      <li>הסוכן עוצר.</li>
+      <li>הארכיטקט סוקר. אם מאושר → שולח אישור קנוני ל-commit.</li>
+      <li>הסוכן מריץ בדיוק את הפקודות שהארכיטקט אישר. מדווח את hash ה-commit. עוצר.</li>
+      <li>הארכיטקט פותח את ה-Stage הבא, סוגר את ה-sprint, או משנה כיוון.</li>
+    </ol>
+  </span>
+</section>
+
+<!-- ════════════════ SECTION 5: APPROVAL TEMPLATE ════════════════ -->
+<section class="section">
+  <span lang="en">
+    <h2>5 · The Canonical Approval template</h2>
+    <p>Every Stage opens with a message that has this exact structure. If any block is missing, the agent must stop and ask:</p>
+<pre><code>מאשר Stage &lt;ID&gt; בלבד לפי scope זה. עצור אחרי דוח.
+
+Stage &lt;ID&gt; — &lt;human-readable name&gt;
+מטרה: &lt;one-paragraph goal&gt;
+
+Files allowed to create:
+- &lt;path&gt;
+
+Files allowed to edit (additive/refactor only):
+- &lt;path&gt;
+
+Files forbidden to edit:
+- &lt;path&gt;
+
+Implementation constraints:
+1. &lt;constraint&gt;
+
+Forbidden actions:
+- &lt;forbidden action&gt;
+
+Required output:
+- &lt;deliverable&gt;
+
+Stop point:
+&lt;exact stop condition&gt;</code></pre>
+    <div class="badge-row">
+      <span class="badge">Exhaustive file lists</span>
+      <span class="badge">Single-shot per Stage</span>
+      <span class="badge">Non-retroactive</span>
+      <span class="badge">Commit is a separate approval</span>
+    </div>
+  </span>
+  <span lang="he">
+    <h2>5 · תבנית האישור הקנוני</h2>
+    <p>כל Stage נפתח בהודעה בעלת המבנה המדויק הזה. אם בלוק כלשהו חסר, הסוכן חייב לעצור ולשאול:</p>
+<pre><code>מאשר Stage &lt;ID&gt; בלבד לפי scope זה. עצור אחרי דוח.
+
+Stage &lt;ID&gt; — &lt;שם קריא&gt;
+מטרה: &lt;פסקה אחת של מטרה&gt;
+
+Files allowed to create:
+- &lt;path&gt;
+
+Files allowed to edit (additive/refactor only):
+- &lt;path&gt;
+
+Files forbidden to edit:
+- &lt;path&gt;
+
+Implementation constraints:
+1. &lt;אילוץ&gt;
+
+Forbidden actions:
+- &lt;פעולה אסורה&gt;
+
+Required output:
+- &lt;תוצר&gt;
+
+Stop point:
+&lt;תנאי עצירה מדויק&gt;</code></pre>
+    <div class="badge-row">
+      <span class="badge">רשימות קבצים ממצות</span>
+      <span class="badge">חד-פעמי לכל Stage</span>
+      <span class="badge">לא רטרואקטיבי</span>
+      <span class="badge">Commit הוא אישור נפרד</span>
+    </div>
+  </span>
+</section>
+
+<!-- ════════════════ SECTION 6: SELFCHECK ANATOMY ═══════════════ -->
+<section class="section">
+  <span lang="en">
+    <h2>6 · The anatomy of a selfcheck</h2>
+    <p>A FlowStream selfcheck is a single Python script under <code>.claude/</code> that runs in &lt; 30 seconds and verifies five things, each tagged with a one-letter prefix for grep-ability:</p>
+    <table>
+      <thead>
+        <tr><th>Group</th><th>What it checks</th><th>Example</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>F</strong> · Files exist</td><td>New files created, edited files still in place.</td><td><code>F1 flow/execute_glue.py exists</code></td></tr>
+        <tr><td><strong>S</strong> · Structural</td><td>Required functions, classes, imports, public surface.</td><td><code>S6 lazy import codex_runner.invoke_once</code></td></tr>
+        <tr><td><strong>N</strong> · Network safety</td><td>No forbidden POST targets, no WebSocket, no SSE.</td><td><code>N9 no /api/dispatch reference</code></td></tr>
+        <tr><td><strong>I</strong> · Immutability</td><td>Sweep every forbidden file for new-Stage markers.</td><td><code>I no 42B leak into flow/dispatch.py</code></td></tr>
+        <tr><td><strong>A</strong> · ASGI/Mock</td><td>In-process HTTP roundtrip, with mocks for external processes.</td><td><code>A7 decision.recommendation == "Needs Review"</code></td></tr>
+      </tbody>
+    </table>
+    <div class="ok-box">
+      A typical Stage lands with 50–150 selfcheck assertions. The number is not a goal — full coverage of every Hard Block, contract, and forbidden surface is.
+    </div>
+  </span>
+  <span lang="he">
+    <h2>6 · אנטומיה של selfcheck</h2>
+    <p>Selfcheck של FlowStream הוא סקריפט Python בודד תחת <code>.claude/</code> שרץ בפחות מ-30 שניות ומאמת חמישה דברים, כל אחד מתויג בקידומת חד-אותית ל-grep:</p>
+    <table>
+      <thead>
+        <tr><th>קבוצה</th><th>מה בודקת</th><th>דוגמה</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>F</strong> · קיום קבצים</td><td>קבצים חדשים נוצרו, קבצים ערוכים עדיין במקום.</td><td><code>F1 flow/execute_glue.py exists</code></td></tr>
+        <tr><td><strong>S</strong> · מבני</td><td>פונקציות, מחלקות, imports ומשטח ציבורי הנדרשים.</td><td><code>S6 lazy import codex_runner.invoke_once</code></td></tr>
+        <tr><td><strong>N</strong> · בטיחות רשת</td><td>אין POST אסורים, אין WebSocket, אין SSE.</td><td><code>N9 no /api/dispatch reference</code></td></tr>
+        <tr><td><strong>I</strong> · Immutability</td><td>סריקה של כל קובץ אסור למרקרים של ה-Stage החדש.</td><td><code>I no 42B leak into flow/dispatch.py</code></td></tr>
+        <tr><td><strong>A</strong> · ASGI/Mock</td><td>roundtrip HTTP in-process, עם mocks לתהליכים חיצוניים.</td><td><code>A7 decision.recommendation == "Needs Review"</code></td></tr>
+      </tbody>
+    </table>
+    <div class="ok-box">
+      Stage טיפוסי נוחת עם 50–150 בדיקות selfcheck. המספר אינו המטרה — כיסוי מלא של כל Hard Block, חוזה ומשטח אסור — זו המטרה.
+    </div>
+  </span>
+</section>
+
+<!-- ════════════════ SECTION 7: ANTI-PATTERNS ════════════════════ -->
+<section class="section">
+  <span lang="en">
+    <h2>7 · Anti-patterns the methodology blocks</h2>
+    <p>Each of the patterns below has actually happened in past Director/agent sessions. The methodology was built specifically to make them impossible:</p>
+    <ul>
+      <li>❌ "I noticed an unrelated bug and fixed it as a quick win."</li>
+      <li>❌ "I added a small refactor that wasn't in the scope but cleans things up."</li>
+      <li>❌ "I committed early so the work doesn't get lost if something crashes."</li>
+      <li>❌ "The selfcheck failed on one assertion that seemed wrong, so I removed it."</li>
+      <li>❌ "I picked the next Stage based on what seemed natural."</li>
+      <li>❌ "I used <code>git add -A</code> because I knew the changes were clean."</li>
+      <li>❌ "I edited the design doc to match what I built."</li>
+      <li>❌ "I bypassed the locked file because the Director surely meant for it to be editable."</li>
+      <li>❌ "I deferred the selfcheck because the change is tiny."</li>
+    </ul>
+  </span>
+  <span lang="he">
+    <h2>7 · האנטי-תבניות שהמתודולוגיה חוסמת</h2>
+    <p>כל אחת מהתבניות למטה התרחשה בפועל ב-sessions קודמים של ארכיטקט/סוכן. המתודולוגיה נבנתה ספציפית כדי להפוך אותן לבלתי-אפשריות:</p>
+    <ul>
+      <li>❌ "שמתי לב לבאג לא קשור ותיקנתי אותו אגב הדרך."</li>
+      <li>❌ "הוספתי רפקטור קטן שלא היה ב-scope אבל מסדר דברים."</li>
+      <li>❌ "ביצעתי commit מוקדם כדי שהעבודה לא תלך לאיבוד אם משהו יקרוס."</li>
+      <li>❌ "ה-selfcheck נכשל באחת הבדיקות שנראתה לי לא נכונה, אז הסרתי אותה."</li>
+      <li>❌ "בחרתי את ה-Stage הבא לפי מה שנראה טבעי."</li>
+      <li>❌ "השתמשתי ב-<code>git add -A</code> כי ידעתי שהשינויים נקיים."</li>
+      <li>❌ "ערכתי את מסמך התכנון שיתאים למה שבניתי."</li>
+      <li>❌ "עקפתי את הקובץ הנעול כי ברור שהארכיטקט התכוון שיהיה ניתן לעריכה."</li>
+      <li>❌ "דחיתי את ה-selfcheck כי השינוי קטן."</li>
+    </ul>
+  </span>
+</section>
+
+<!-- ════════════════ SECTION 8: INTEGRATION ═══════════════════════ -->
+<section class="section">
+  <span lang="en">
+    <h2>8 · How to onboard a new agent</h2>
+    <p>To bring any AI coding agent into this discipline:</p>
+    <ol>
+      <li>Place <code>FlowStream_Agent_Master_Rules.md</code> at the top of the agent's system prompt or rules file:
+        <ul>
+          <li><strong>Claude Code:</strong> in <code>CLAUDE.md</code> at the repo root.</li>
+          <li><strong>Cursor:</strong> in <code>.cursorrules</code>.</li>
+          <li><strong>Windsurf:</strong> in the workspace system prompt.</li>
+          <li><strong>Codex CLI / terminal agents:</strong> as the first system message of each session.</li>
+        </ul>
+      </li>
+      <li>For the first three Stages, monitor strictly — the agent will instinctively try to widen scope. Push back. After three clean Stages, trust strengthens automatically.</li>
+      <li>Keep this guide nearby for whenever you need to explain to a stakeholder what the methodology is and why it pays off.</li>
+    </ol>
+    <div class="accent-bar">
+      <strong>Bottom line:</strong> inside the box, the agent is highly capable and trusted to execute mechanically and well. The box is the value.
+    </div>
+  </span>
+  <span lang="he">
+    <h2>8 · איך מכניסים סוכן חדש למתודולוגיה</h2>
+    <p>כדי להכניס כל סוכן AI לקודד תחת הדיסציפלינה הזאת:</p>
+    <ol>
+      <li>הציבו את <code>FlowStream_Agent_Master_Rules.md</code> בראש ה-system prompt או קובץ הכללים של הסוכן:
+        <ul>
+          <li><strong>Claude Code:</strong> בקובץ <code>CLAUDE.md</code> בשורש ה-repo.</li>
+          <li><strong>Cursor:</strong> בקובץ <code>.cursorrules</code>.</li>
+          <li><strong>Windsurf:</strong> ב-system prompt של ה-workspace.</li>
+          <li><strong>Codex CLI / סוכני טרמינל:</strong> כהודעת המערכת הראשונה של כל session.</li>
+        </ul>
+      </li>
+      <li>עבור שלושת ה-Stages הראשונים — פיקחו בקפדנות. הסוכן ינסה אינסטינקטיבית להרחיב scope. דחפו חזרה. אחרי שלושה Stages נקיים, האמון מתחזק אוטומטית.</li>
+      <li>שמרו את המדריך הזה בהישג יד לכל פעם שצריך להסביר ל-stakeholder מהי המתודולוגיה ולמה היא משתלמת.</li>
+    </ol>
+    <div class="accent-bar">
+      <strong>שורה תחתונה:</strong> בתוך הקופסה, הסוכן מוכשר ביותר ונחשב נאמן לבצע מכנית וטוב. הקופסה היא הערך.
+    </div>
+  </span>
+</section>
+
+</main>
+
+<footer class="footer">
+  <span lang="en">FlowStream-V2 · Agent Master Rules Guide · Generated <span class="heart">⬢</span> May 2026</span>
+  <span lang="he">FlowStream-V2 · מדריך חוקת על לסוכן · נוצר <span class="heart">⬢</span> מאי 2026</span>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  function setLang(lang) {
+    var body = document.body;
+    body.setAttribute('data-lang', lang);
+    body.setAttribute('dir', lang === 'he' ? 'rtl' : 'ltr');
+    document.documentElement.setAttribute('lang', lang);
+    document.documentElement.setAttribute('dir', lang === 'he' ? 'rtl' : 'ltr');
+    var btnEn = document.getElementById('btn-en');
+    var btnHe = document.getElementById('btn-he');
+    if (lang === 'en') {
+      btnEn.classList.add('active');
+      btnHe.classList.remove('active');
+    } else {
+      btnHe.classList.add('active');
+      btnEn.classList.remove('active');
+    }
+    try {
+      localStorage.setItem('flowstream_guide_lang', lang);
+    } catch (_) { /* noop */ }
+  }
+  // expose globally so onclick handlers find it
+  window.setLang = setLang;
+
+  // Restore previously selected language
+  try {
+    var saved = localStorage.getItem('flowstream_guide_lang');
+    if (saved === 'he' || saved === 'en') setLang(saved);
+  } catch (_) { /* noop */ }
+})();
+</script>
+
+</body>
+</html>
